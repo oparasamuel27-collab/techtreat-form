@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>form</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="form-head">
+    <h2>Your Information</h2>
+  <form method="post" action="" >
+    <div class="c">
+      <div class="field">
+        <label for="fname">First Name:</label>
+        <input type="text" id="fname" name="firstname" placeholder="First name" required>
+      </div>
+
+      <div class="field">
+        <label for="lname">Last Name:</label>
+        <input type="text" id="lname" name="lastname" placeholder="Last name" required>
+      </div>
+    </div>
+
+    <div class="phone-field">
+      <label for="pnumber">Phone No:</label>
+      <input type="tel" id="pnumber" name="pnumber" placeholder="Phone No." required>
+    </div>
+
+    <div class="field">
+      <label for="email">Email:</label>
+      <input type="email" id="email" name="email" placeholder="Email" required>
+    </div>
+
+    <div class="skill-field">
+      <label for="skill">Select your skill:</label>
+      <select id="skill" name="skill" onchange="checkSkill(this.value)" required>
+        <option value="" selected disabled>Select your skill</option>
+        <option value="other">Call Center/ Front Desk</option>
+        <option value="content-creator">Content Creator</option>
+        <option value="content-strategist">Content Strategist</option>
+        <option value="developers">Developers</option>
+        <option value="event-manager">Event Manager</option>
+        <option value="graphic-design">Graphic Design</option>
+        <option value="host/administrator">Host/ Administrator</option>
+        <option value="lights&sound">Lights & Sound Designer</option>
+        <option value="photography">Photography</option>
+        <option value="social-media-manager">Social Media Manager</option>
+        <option value="usher/protocol">Usher/ Protocol</option>
+        <option value="videography">Videography</option>
+        <option value="video-editor">Video Editor</option>
+        <option value="others">Others</option>
+      </select>
+    </div>
+
+    <!-- Hidden input box -->
+    <div id="otherSkillBox">
+        <label>Enter Your Skill:</label><br>
+        <input type="text" name="other_skill" placeholder="Type your skill here">
+    </div>
+
+    <div class="location-field">
+      <label for="location">Location:</label>
+      <input type="text" id="location" name="location" placeholder="Enter your location" required>
+    </div>
+
+    
+
+
+    <input type="submit" value="Submit">
+  </form>
+  </div>
+  <script>
+   /* const form = document.querySelector('form');
+
+    form.addEventListener('submit', function(event) {
+      event.preventDefault(); // Prevent the default form submission
+
+      // Collect form data
+      const formData = new FormData(form);
+      const data = {};
+      formData.forEach((value, key) => {
+        data[key] = value;
+      });
+
+      // Log the collected data to the console
+      console.log('Form Data:', data);
+
+      // You can also send this data to a server using fetch or XMLHttpRequest if needed
+    });*/
+
+    function checkSkill(value) {
+            let otherInput = document.getElementById("otherSkillBox");
+
+            if (value === "others") {
+                otherInput.style.display = "block";
+            } else {
+                otherInput.style.display = "none";
+            }
+        }
+  </script>
+</body>
+</html>
