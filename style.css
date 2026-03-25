@@ -14,6 +14,9 @@ body {
   font-family: 'Arial', sans-serif;
 }
 
+.container {
+  margin: 20px;
+}
 .form-head {
   max-width: 600px;
   width: 100%;
@@ -26,11 +29,18 @@ body {
 }
 
 h2 {
+  background-image: url(img/a-picture.jpg);
+  background-size: cover;
+  background-position: center;
+  width: 100%;
   font-size: 2.5rem;
-  color: #333;
-  padding-bottom: 25px;
+  color: wheat;
+  padding: 120px;
+  margin-bottom: 25px;
   text-align: center;
   font-weight: 600;
+  border-radius: 10px;
+  font-family: 'Courier New', Courier, monospace;
 }
 
 form {
