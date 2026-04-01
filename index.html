@@ -3,104 +3,480 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>form</title>
+  <title>TechTreat Volunteer Form</title>
   <link rel="stylesheet" href="style.css">
+
+  <!-- EmailJS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <!-- SheetJS for Excel export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* Toast notification */
+    #toast {
+      visibility: hidden;
+      min-width: 280px;
+      background: #4caf50;
+      color: #fff;
+      text-align: center;
+      border-radius: 12px;
+      padding: 16px 24px;
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      transition: opacity 0.4s ease;
+      opacity: 0;
+    }
+    #toast.show { visibility: visible; opacity: 1; }
+    #toast.error { background: #e53935; }
+
+    /* Submit button states */
+    #submitBtn { cursor: pointer; position: relative; }
+    #submitBtn:disabled { opacity: 0.65; cursor: not-allowed; transform: none !important; }
+    #submitBtn .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Admin panel */
+    .admin-bar {
+      text-align: center;
+      margin-top: 12px;
+      margin-bottom: 4px;
+    }
+    .admin-bar button {
+      background: none;
+      border: 1px solid #6b5b95;
+      color: #6b5b95;
+      padding: 6px 18px;
+      border-radius: 30px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      margin: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .admin-bar button:hover { background: #6b5b95; color: #fff; }
+
+    #adminPanel {
+      display: none;
+      max-width: 640px;
+      width: 100%;
+      background: #f0efff;
+      border-radius: 16px;
+      padding: 1.4rem 1.6rem;
+      margin: 0 20px 20px;
+      box-shadow: 0 8px 24px rgba(107,91,149,0.12);
+    }
+    #adminPanel h3 {
+      color: #4a5672;
+      margin-bottom: 12px;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    #submissionTable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      color: #1d2b3f;
+    }
+    #submissionTable th {
+      background: #6b5b95;
+      color: #fff;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    #submissionTable td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #dde3ea;
+    }
+    #submissionTable tr:hover td { background: #f7f5ff; }
+    .no-data { color: #a9bccc; font-size: 0.88rem; text-align: center; padding: 16px; }
+
+    /* Config notice */
+    .config-notice {
+      background: #fff8e1;
+      border-left: 4px solid #ffc107;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #6d4c00;
+      margin-bottom: 18px;
+      display: none;
+    }
+    .config-notice.show { display: block; }
+  </style>
 </head>
 <body>
+
+  <!--
+  =============================================================
+  CONFIGURATION — Fill in your values here before deploying
+  =============================================================
+  -->
+  <script>
+    const CONFIG = {
+      // EmailJS (free at https://emailjs.com)
+      // 1. Sign up and create an Email Service
+      // 2. Create two templates (see comments at the bottom of this file)
+      // 3. Copy your Public Key from Account > API Keys
+      emailjs_public_key:      "z6zq-hO76sbkBs18I",
+      emailjs_service_id:      "service_yn29m6d",
+      template_admin:          "template_mx3msad",
+      template_volunteer:      "template_8u1ykif",
+
+      // Admin email that will receive new volunteer notifications
+      admin_email: "info@exploreafricafoundation.org",
+
+      // Organisation name used in email messages
+      org_name: "TechTreat"
+    };
+  </script>
+  <!--
+  =============================================================
+  -->
+
   <div class="container">
     <img src="img/Asset 2@4x.png" alt="techtreat logo" width="250px" height="100px">
   </div>
+
   <div class="form-head">
+
+    <div class="config-notice" id="configNotice">
+      Setup required: Open index.html and fill in your EmailJS keys and admin email
+      inside the CONFIG block near the top to enable email notifications.
+    </div>
+
     <h2>TechTreat Volunteer Form</h2>
-  <form method="post" action="" >
-    <div class="c">
-      <div class="field">
-        <label for="fname">First Name:</label>
-        <input type="text" id="fname" name="firstname" placeholder="First name" required>
+
+    <form id="volunteerForm">
+      <div class="c">
+        <div class="field">
+          <label for="fname">First Name:</label>
+          <input type="text" id="fname" name="firstname" placeholder="First name" required>
+        </div>
+        <div class="field">
+          <label for="lname">Last Name:</label>
+          <input type="text" id="lname" name="lastname" placeholder="Last name" required>
+        </div>
       </div>
 
       <div class="field">
-        <label for="lname">Last Name:</label>
-        <input type="text" id="lname" name="lastname" placeholder="Last name" required>
+        <label for="email">Email:</label>
+        <input type="email" id="email" name="email" placeholder="Email" required>
       </div>
-    </div>
 
-    <div class="field">
-      <label for="email">Email:</label>
-      <input type="email" id="email" name="email" placeholder="Email" required>
-    </div>
+      <div class="phone-field">
+        <label for="pnumber">Phone No:</label>
+        <input type="tel" id="pnumber" name="pnumber" placeholder="Phone No." required>
+      </div>
 
-    <div class="phone-field">
-      <label for="pnumber">Phone No:</label>
-      <input type="tel" id="pnumber" name="pnumber" placeholder="Phone No." required>
-    </div>
+      <div class="skill-field">
+        <label for="skill">Select your skill:</label>
+        <select id="skill" name="skill" onchange="checkSkill(this.value)" required>
+          <option value="" selected disabled>Select your skill</option>
+          <option value="Call Center/Front Desk">Call Center/ Front Desk</option>
+          <option value="Content Creator">Content Creator</option>
+          <option value="Content Strategist">Content Strategist</option>
+          <option value="Developers">Developers</option>
+          <option value="Event Manager">Event Manager</option>
+          <option value="Graphic Design">Graphic Design</option>
+          <option value="Host/Administrator">Host/ Administrator</option>
+          <option value="Lights &amp; Sound Designer">Lights &amp; Sound Designer</option>
+          <option value="Photography">Photography</option>
+          <option value="Social Media Manager">Social Media Manager</option>
+          <option value="Usher/Protocol">Usher/ Protocol</option>
+          <option value="Videography">Videography</option>
+          <option value="Video Editor">Video Editor</option>
+          <option value="Others">Others</option>
+        </select>
+      </div>
 
-    <div class="skill-field">
-      <label for="skill">Select your skill:</label>
-      <select id="skill" name="skill" onchange="checkSkill(this.value)" required>
-        <option value="" selected disabled>Select your skill</option>
-        <option value="other">Call Center/ Front Desk</option>
-        <option value="content-creator">Content Creator</option>
-        <option value="content-strategist">Content Strategist</option>
-        <option value="developers">Developers</option>
-        <option value="event-manager">Event Manager</option>
-        <option value="graphic-design">Graphic Design</option>
-        <option value="host/administrator">Host/ Administrator</option>
-        <option value="lights&sound">Lights & Sound Designer</option>
-        <option value="photography">Photography</option>
-        <option value="social-media-manager">Social Media Manager</option>
-        <option value="usher/protocol">Usher/ Protocol</option>
-        <option value="videography">Videography</option>
-        <option value="video-editor">Video Editor</option>
-        <option value="others">Others</option>
-      </select>
-    </div>
-
-    <!-- Hidden input box -->
-    <div id="otherSkillBox">
-        <label>Enter Your Skill:</label><br>
+      <div id="otherSkillBox">
+        <label>Enter Your Skill:</label>
         <input type="text" name="other_skill" placeholder="Type your skill here">
-    </div>
+      </div>
 
-    <div class="location-field">
-      <label for="location">Location:</label>
-      <input type="text" id="location" name="location" placeholder="Enter your location" required>
-    </div>
+      <div class="location-field">
+        <label for="location">Location:</label>
+        <input type="text" id="location" name="location" placeholder="Enter your location" required>
+      </div>
 
-    
-
-
-    <input type="submit" value="Submit">
-  </form>
+      <button type="submit" id="submitBtn">Submit</button>
+    </form>
   </div>
+
+  <!-- Admin controls below the form -->
+  <div class="admin-bar">
+    <button onclick="toggleAdmin()">View Submissions</button>
+    <button onclick="exportExcel()">Export to Excel</button>
+    <button onclick="exportCSV()">Export to CSV</button>
+  </div>
+
+  <div id="adminPanel">
+    <h3>Volunteer Submissions (<span id="submissionCount">0</span>)</h3>
+    <div style="overflow-x:auto">
+      <table id="submissionTable">
+        <thead>
+          <tr>
+            <th>#</th><th>First Name</th><th>Last Name</th>
+            <th>Email</th><th>Phone</th><th>Skill</th><th>Location</th><th>Submitted</th>
+          </tr>
+        </thead>
+        <tbody id="submissionBody"></tbody>
+      </table>
+    </div>
+    <p class="no-data" id="noDataMsg">No submissions yet.</p>
+    <div style="text-align:right;margin-top:10px">
+      <button onclick="clearData()"
+        style="background:none;border:1px solid #e53935;color:#e53935;
+               padding:5px 14px;border-radius:20px;font-size:0.78rem;cursor:pointer;">
+        Clear All
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast message -->
+  <div id="toast"></div>
+
   <script>
-   /* const form = document.querySelector('form');
+    // Initialise EmailJS if keys are configured
+    const emailjsReady = CONFIG.emailjs_public_key !== "YOUR_PUBLIC_KEY";
+    if (emailjsReady) {
+      emailjs.init({ publicKey: CONFIG.emailjs_public_key });
+    } else {
+      document.getElementById("configNotice").classList.add("show");
+    }
 
-    form.addEventListener('submit', function(event) {
-      event.preventDefault(); // Prevent the default form submission
+    // LocalStorage key
+    const STORE_KEY = "techtreat_volunteers";
 
-      // Collect form data
-      const formData = new FormData(form);
-      const data = {};
-      formData.forEach((value, key) => {
-        data[key] = value;
-      });
+    function loadSubmissions() {
+      try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+      catch { return []; }
+    }
 
-      // Log the collected data to the console
-      console.log('Form Data:', data);
+    function saveSubmissions(data) {
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    }
 
-      // You can also send this data to a server using fetch or XMLHttpRequest if needed
-    });*/
-
+    // Show/hide "other skill" input
     function checkSkill(value) {
-            let otherInput = document.getElementById("otherSkillBox");
+      document.getElementById("otherSkillBox").style.display =
+        value === "Others" ? "block" : "none";
+    }
 
-            if (value === "others") {
-                otherInput.style.display = "block";
-            } else {
-                otherInput.style.display = "none";
-            }
+    // Form submission handler
+    document.getElementById("volunteerForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Submitting...';
+
+      const fd = new FormData(this);
+      const skill = fd.get("skill") === "Others"
+        ? (fd.get("other_skill") || "Others")
+        : fd.get("skill");
+
+      const record = {
+        firstname : fd.get("firstname"),
+        lastname  : fd.get("lastname"),
+        email     : fd.get("email"),
+        phone     : fd.get("pnumber"),
+        skill,
+        location  : fd.get("location"),
+        submitted : new Date().toLocaleString()
+      };
+
+      // Save to localStorage
+      const all = loadSubmissions();
+      all.push(record);
+      saveSubmissions(all);
+      renderTable();
+
+      // Send emails if EmailJS is configured
+      if (emailjsReady) {
+        const vars = {
+          firstname  : record.firstname,
+          lastname   : record.lastname,
+          email      : record.email,
+          phone      : record.phone,
+          skill      : record.skill,
+          location   : record.location,
+          submitted  : record.submitted,
+          admin_email: CONFIG.admin_email,
+          org_name   : CONFIG.org_name,
+          to_email   : record.email
+        };
+
+        try {
+          await Promise.all([
+            emailjs.send(CONFIG.emailjs_service_id, CONFIG.template_admin,
+              { ...vars, to_email: CONFIG.admin_email }),
+            emailjs.send(CONFIG.emailjs_service_id, CONFIG.template_volunteer, vars)
+          ]);
+          showToast("Submitted! A confirmation has been sent to your email.");
+        } catch (err) {
+          console.error("EmailJS error:", err);
+          showToast("Submitted! (Email notification failed — check EmailJS config)");
         }
+      } else {
+        showToast("Submitted! Configure EmailJS in the CONFIG block to enable email notifications.");
+      }
+
+      this.reset();
+      document.getElementById("otherSkillBox").style.display = "none";
+      btn.disabled = false;
+      btn.innerHTML = "Submit";
+    });
+
+    // Toast helper
+    function showToast(msg, isError) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = "show" + (isError ? " error" : "");
+      setTimeout(() => { t.className = t.className.replace("show", "").trim(); }, 5000);
+    }
+
+    // Render the admin submissions table
+    function renderTable() {
+      const data  = loadSubmissions();
+      const tbody = document.getElementById("submissionBody");
+      const noData = document.getElementById("noDataMsg");
+      const table  = document.getElementById("submissionTable");
+      document.getElementById("submissionCount").textContent = data.length;
+
+      if (!data.length) {
+        tbody.innerHTML = "";
+        noData.style.display = "block";
+        table.style.display  = "none";
+        return;
+      }
+      noData.style.display = "none";
+      table.style.display  = "table";
+      tbody.innerHTML = data.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${esc(r.firstname)}</td><td>${esc(r.lastname)}</td>
+          <td>${esc(r.email)}</td><td>${esc(r.phone)}</td>
+          <td>${esc(r.skill)}</td><td>${esc(r.location)}</td>
+          <td>${esc(r.submitted)}</td>
+        </tr>`).join("");
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function toggleAdmin() {
+      const p = document.getElementById("adminPanel");
+      p.style.display = p.style.display === "block" ? "none" : "block";
+      if (p.style.display === "block") renderTable();
+    }
+
+    function clearData() {
+      if (!confirm("Delete all submissions from this browser? This cannot be undone.")) return;
+      localStorage.removeItem(STORE_KEY);
+      renderTable();
+    }
+
+    // Export to Excel (.xlsx)
+    function exportExcel() {
+      const { headers, rows } = getExportData();
+      if (!rows.length) { showToast("No submissions to export yet.", true); return; }
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      ws["!cols"] = headers.map(() => ({ wch: 22 }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Volunteers");
+      XLSX.writeFile(wb, "TechTreat_Volunteers_" + datestamp() + ".xlsx");
+    }
+
+    // Export to CSV
+    function exportCSV() {
+      const { headers, rows } = getExportData();
+      if (!rows.length) { showToast("No submissions to export yet.", true); return; }
+      const csv = [headers, ...rows]
+        .map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(","))
+        .join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement("a");
+      a.href = url;
+      a.download = "TechTreat_Volunteers_" + datestamp() + ".csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function getExportData() {
+      const data    = loadSubmissions();
+      const headers = ["#","First Name","Last Name","Email","Phone","Skill","Location","Submitted"];
+      const rows    = data.map((r, i) =>
+        [i+1, r.firstname, r.lastname, r.email, r.phone, r.skill, r.location, r.submitted]);
+      return { headers, rows };
+    }
+
+    function datestamp() {
+      return new Date().toISOString().slice(0, 10);
+    }
   </script>
+
+  <!--
+  ================================================================
+  EMAIL TEMPLATE SETUP — Quick guide for EmailJS
+  ================================================================
+
+  1. Sign up free at https://emailjs.com
+  2. Add an Email Service (Gmail, Outlook, etc.) under "Email Services"
+  3. Note your Service ID
+
+  TEMPLATE 1 — Admin notification  (template_admin)
+  ─────────────────────────────────────────────────
+  To:      {{admin_email}}
+  Subject: New Volunteer – {{firstname}} {{lastname}}
+  Body:
+    A new volunteer has applied for {{org_name}}.
+
+    Name:      {{firstname}} {{lastname}}
+    Email:     {{email}}
+    Phone:     {{phone}}
+    Skill:     {{skill}}
+    Location:  {{location}}
+    Submitted: {{submitted}}
+
+  TEMPLATE 2 — Volunteer confirmation  (template_volunteer)
+  ──────────────────────────────────────────────────────────
+  To:      {{to_email}}
+  Subject: Thanks for volunteering with {{org_name}}!
+  Body:
+    Hi {{firstname}},
+
+    Thanks for signing up to volunteer with {{org_name}}!
+    We have received your application and will be in touch soon.
+
+    Your details:
+      Skill:    {{skill}}
+      Location: {{location}}
+
+    See you soon!
+    The {{org_name}} Team
+
+  4. Copy Service ID, both Template IDs, and Public Key
+     (Account > API Keys) into the CONFIG block at the top of this file.
+
+  ================================================================
+  -->
+
 </body>
 </html>
